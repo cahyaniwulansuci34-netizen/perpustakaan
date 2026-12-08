@@ -23,6 +23,7 @@ $status = isset($_GET["status"]) ? $_GET["status"] : "";
 <?php if ($status === "sukses") { ?>
     <p class="sukses">Data anggota berhasil disimpan.</p>
 <?php } ?>
+ <a href="data.php">Lihat Data anggota </a>
 
 <form action="proses_anggota.php" method="post">
     <label for="no_anggota">Nomor Anggota</label>

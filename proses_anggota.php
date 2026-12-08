@@ -1,13 +1,13 @@
 <?php
-// proses_anggota.php - Memvalidasi data form, lalu menyimpannya dengan INSERT
+// proses_anggota.php - Memproses pendaftaran anggota perpustakaan
 
-// Halaman ini hanya boleh dibuka melalui pengiriman form (POST)
+// Halaman ini hanya boleh dibuka melalui pengiriman form
 if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     header("Location: form_anggota.php");
     exit;
 }
 
-// 1. Ambil data dan bersihkan spasi di awal/akhir
+// 1. Ambil data dari form
 $no_anggota = isset($_POST["no_anggota"]) ? trim($_POST["no_anggota"]) : "";
 $nama_lengkap = isset($_POST["nama_lengkap"]) ? trim($_POST["nama_lengkap"]) : "";
 $email = isset($_POST["email"]) ? trim($_POST["email"]) : "";
@@ -53,9 +53,9 @@ if (empty($no_hp)) {
     $errors[] = "Nomor HP harus 10 sampai 13 digit.";
 }
 
-// Jenis anggota: wajib dipilih dan harus salah satu pilihan yang sah
+// Jenis anggota: wajib dipilih dan harus pilihan yang sah
 if (empty($jenis_anggota)) {
-    $errors[] = "Jenis anggota wajib dipilih.";
+    $errors[] = "Jenis anggota harus dipilih.";
 } elseif (!in_array($jenis_anggota, $daftar_jenis, true)) {
     $errors[] = "Jenis anggota tidak valid.";
 }
@@ -71,17 +71,22 @@ $pesan_db = "";
 
 if (empty($errors)) {
     require_once "koneksi.php";
+    $sql = "INSERT INTO anggota
+    (no_anggota, nama_lengkap, email, no_hp, jenis_anggota, alamat)
+    VALUES (?, ?, ?, ?, ?, ?)";
 
-    $sql = "INSERT INTO anggota (no_anggota, nama_lengkap, email, no_hp, jenis_anggota, alamat) "
-         . "VALUES (?, ?, ?, ?, ?, ?)";
     $stmt = mysqli_prepare($koneksi, $sql);
-
     if ($stmt) {
         mysqli_stmt_bind_param(
-            $stmt, "ssssss",
-            $no_anggota, $nama_lengkap, $email, $no_hp, $jenis_anggota, $alamat
+            $stmt,
+            "ssssss",
+            $no_anggota,
+            $nama_lengkap,
+            $email,
+            $no_hp,
+            $jenis_anggota,
+            $alamat
         );
-
         if (mysqli_stmt_execute($stmt)) {
             $berhasil = true;
         } else {
@@ -93,7 +98,7 @@ if (empty($errors)) {
     }
     mysqli_close($koneksi);
 
-    // 4. Bila berhasil, kembali ke form dengan notifikasi
+    // 4. Bila berhasil, kembali ke form
     if ($berhasil) {
         header("Location: form_anggota.php?status=sukses");
         exit;
@@ -103,34 +108,38 @@ if (empty($errors)) {
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<title>Hasil Penyimpanan Data</title>
-<style>
-    body { font-family: Arial, sans-serif; margin: 40px; }
-    h1 { color: #1f3864; }
-    .gagal { background: #fdecea; border-left: 5px solid #c0392b;
-             padding: 10px; }
-</style>
+    <meta charset="UTF-8">
+    <title>Hasil Penyimpanan Data</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 40px;
+        }
+        h1 {
+            color: #1f3864;
+        }
+        .gagal {
+            background: #fdecea;
+            border-left: 5px solid #c62828;
+            padding: 10px;
+        }
+    </style>
 </head>
 <body>
 <?php if (!empty($errors)) { ?>
-
     <h1>Data Tidak Valid</h1>
-    <p class="gagal">Data belum dapat disimpan. Perbaiki kesalahan:</p>
+    <p class="gagal">Data belum dapat disimpan karena terdapat kesalahan.</p>
     <ul>
-    <?php foreach ($errors as $pesan) { ?>
-        <li><?php echo htmlspecialchars($pesan); ?></li>
-    <?php } ?>
+        <?php foreach ($errors as $pesan) { ?>
+            <li><?php echo htmlspecialchars($pesan); ?></li>
+        <?php } ?>
     </ul>
-
 <?php } else { ?>
-
     <h1>Data Gagal Disimpan</h1>
-    <p class="gagal">Terjadi kesalahan saat menyimpan data ke database.</p>
+    <p class="gagal">Data gagal disimpan ke database.</p>
     <p>Pesan dari MySQL: <?php echo htmlspecialchars($pesan_db); ?></p>
-
 <?php } ?>
-
 <p><a href="javascript:history.back()">Kembali dan perbaiki data</a></p>
+
 </body>
 </html>
